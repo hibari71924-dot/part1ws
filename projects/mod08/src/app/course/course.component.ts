@@ -4,10 +4,11 @@ import { FormsModule, NgForm } from '@angular/forms';
 import { Course } from '../model/course';
 import { courses, locations } from '../model/coursedb';
 import { IdIsExistDirective } from './id-is-exist.directive';
+import { CheckEndDateDirective } from './check-end-date.directive';
 
 @Component({
   selector: 'app-course',
-  imports: [FormsModule, JsonPipe, DatePipe, IdIsExistDirective],
+  imports: [FormsModule, JsonPipe, DatePipe, IdIsExistDirective, CheckEndDateDirective],
   templateUrl: './course.component.html',
   styles: ``
 })
@@ -48,7 +49,8 @@ export class CourseComponent {
   // set startDate(date: string) {
   //   if (!date) {
   //     this.course().startDate = undefined;
-  //     return;o
+  //     return;
+  //   }
   //   this.course().startDate = new Date(date);
   // }
 
