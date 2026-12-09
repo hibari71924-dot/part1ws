@@ -3,10 +3,11 @@ import { Component, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { Course } from '../model/course';
 import { courses, locations } from '../model/coursedb';
+import { IdIsExistDirective } from './id-is-exist.directive';
 
 @Component({
   selector: 'app-course',
-  imports: [FormsModule, JsonPipe, DatePipe],
+  imports: [FormsModule, JsonPipe, DatePipe, IdIsExistDirective],
   templateUrl: './course.component.html',
   styles: ``
 })
@@ -14,9 +15,11 @@ export class CourseComponent {
   course = signal<Course>(courses[0]);
   locations = signal<string[]>(locations);
   submitted = signal<boolean>(false);
+  isNew: boolean = false;
 
   onSubmit(form: NgForm) {
     if (form.valid) {
+      this.isNew = false;
       this.submitted.set(true);
     }
   }
@@ -25,9 +28,13 @@ export class CourseComponent {
     this.course()[field] = value ? new Date(`${value}T00:00:00`) : undefined;
   }
 
+
   newCourse() {
+    this.isNew = true;
     this.course = signal<Course>({ courseId: '', courseName: '', hours: 0 });
   };
+
+
 
 
 
@@ -41,8 +48,7 @@ export class CourseComponent {
   // set startDate(date: string) {
   //   if (!date) {
   //     this.course().startDate = undefined;
-  //     return;
-  //   }
+  //     return;o
   //   this.course().startDate = new Date(date);
   // }
 
