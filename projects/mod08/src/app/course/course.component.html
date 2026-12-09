@@ -1,3 +1,18 @@
+<style>
+    .ng-valid[required],
+    .ng-valid.required {
+        border-left: 5px solid #42A948;
+        /* green */
+    }
+    .ng-dirty:not(form) {
+        border: 1px solid blue;
+    }
+    .ng-invalid:not(form) {
+        border-left: 5px solid #a94442;
+        /* red */
+    }
+
+</style>
 <main style="margin: 5px;">
     @if (!submitted()){
     <form #courseForm="ngForm" (keydown.enter)="$event.preventDefault();" (ngSubmit)="onSubmit(courseForm)">
@@ -9,23 +24,40 @@
         <div class="mb-3">
             <label for="courseId" class="form-label">課程ID</label>
             <input id="courseId" type="text" class="form-control" name="courseId"
-              placeholder="例如: U1234 或是 UN789 這樣的格式，字母必須大寫" required pattern="[UN]{1,2}[0-9]{3,4}" [(ngModel)]="course().courseId">
+              placeholder="例如: U1234 或是 UN789 這樣的格式，字母必須大寫" required pattern="[UN]{1,2}[0-9]{3,4}"
+               [(ngModel)]="course().courseId" #mCourseId="ngModel">
+            @if(mCourseId.invalid && (mCourseId.dirty || mCourseId.touched)){
+        <div class="alert alert-danger" >
+            @if(mCourseId.errors?.['required']) {
+                必填
+            }
+            @if(mCourseId.errors?.['pattern']) {
+                格式錯誤，例如: U1234 或是 UN789 這樣的格式，字母必須大寫
+            }
+        </div>
+        }
+
         </div>
         <div class="mb-3">
             <label for="courseName" class="form-label">課程名稱</label>
             <input id="courseName" type="text" class="form-control" name="courseName"
-              
-                [(ngModel)]="course().courseName" #mCourseName="ngModel">
+               required minlength="5" maxlength="40" 
+            placeholder="最少5個字，最多40個字"
+            [(ngModel)]="course().courseName" #mCourseName="ngModel"
+>
             
         </div>
         <div class="mb-3">
             <label for="hours" class="form-label">課程時數</label>
-            <input id="hours" type="number" class="form-control" name="hours" [(ngModel)]="course().hours">
+            <input id="hours" type="number" class="form-control" name="hours"   min="7" max="140" step="7" 
+            placeholder="7的倍數，最少7小時，最多140小時"
+            [(ngModel)]="course().hours" #mHours="ngModel">
         </div>
         <div class="mb-3">
             <label for="startDate" class="form-label">開始日期</label>
             <input id="startDate" type="date" class="form-control" name="startDate"
-                [ngModel]="course().startDate | date:'yyyy-MM-dd'" (ngModelChange)="setDate('startDate', $event)">
+                [ngModel]="course().startDate | date:'yyyy-MM-dd'" (ngModelChange)="setDate('startDate', $event)"
+                #mStartDate="ngModel">
         </div>
         <!-- <div class="mb-3">
         <label for="startDate" class="form-lable">開始日期</label>
@@ -36,7 +68,9 @@
         <div class="mb-3">
             <label for="endDate" class="form-label">結束日期</label>
             <input id="endDate" type="date" class="form-control" name="endDate"
-                [ngModel]="course().endDate | date:'yyyy-MM-dd'" (ngModelChange)="setDate('endDate', $event)">
+                [min]="mStartDate.value" [required]="mStartDate.value"
+                [ngModel]="course().endDate | date:'yyyy-MM-dd'" (ngModelChange)="setDate('endDate', $event)"
+                #mEndDate="ngModel">
         </div>
         <div class="mb-3">
             <label for="location" class="form-label">上課地點</label>
@@ -50,6 +84,7 @@
         <div class="mb-3">
             <label for="staffEmail" class="form-label">承辦人 Email</label>
             <input id="staffEmail" type="email" class="form-control" name="staffEmail"
+                pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}"
                 [(ngModel)]="course().staffEmail">
         </div>
         <div class="mb-3">
