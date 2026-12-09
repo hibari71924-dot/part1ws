@@ -2,7 +2,7 @@ import { Course } from "./course";
 
 export const courses: Course[] = [
     {
-        courseId: "U2447",
+        courseId: "UN2447",
         courseName: "Angular 網頁應用程式開發",
         hours: 18,
         startDate: new Date("2026-07-01"),
@@ -13,7 +13,7 @@ export const courses: Course[] = [
         isActive: true
     },
     {
-        courseId: "W3812",
+        courseId: "UN3812",
         courseName: "TypeScript 程式設計入門",
         hours: 12,
         startDate: new Date("2026-08-01"),
