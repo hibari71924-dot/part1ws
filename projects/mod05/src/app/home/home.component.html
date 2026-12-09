@@ -1,0 +1,13 @@
+<p>home works!</p>
+<img [src]="imgUrl" [width]="width">
+<img [src]="imgUrl" [attr.width]="width">
+<svg [attr.width]="width" [attr.height]="width" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="同心圓">
+	<circle cx="100" cy="100" r="90" fill="#4f46e5" />
+	<circle cx="100" cy="100" r="65" fill="#a5b4fc" />
+	<circle cx="100" cy="100" r="40" fill="#fbbf24" />
+	<circle cx="100" cy="100" r="15" fill="#ef4444" />
+</svg>
+<div>
+    <input type="text" [value]="width" #inpWidth />
+    <button (click)="setWidth(inpWidth.value)">Set Width</button>
+</div>

@@ -1,0 +1,4 @@
+<tagButton [tag]="mytag" [canDelete]="true" (delete)="onDelete($event)"></tagButton>
+<tagButton [tag]="mytag2" ></tagButton>
+<tagList [(List)]="tags" (ListChange)="onChange($event)"></tagList>
+<tagList [(List)]="tags" [readOnly]="true"></tagList>

@@ -1,0 +1,53 @@
+<div>
+
+    <select #selCountry (change)="onchange(selCountry.value)" [value]="country">
+        <!-- <option>All</option>
+        <option>Canada</option>
+        <option>USA</option>
+        <option>Japan</option>
+        <option>UK</option> -->
+
+        @for (c of countries;track $index) {
+            <option>{{c}}</option>
+        }
+    </select>
+    @switch (country){
+        @case ('All'){
+            所有
+        }
+        @case ('USA') {
+            美國
+        }
+        @case ('Japan') {
+            日本
+        }
+        @case ('UK') {
+            英國
+        }
+        @default {
+            未開發
+        }
+    }
+    的客戶資料如下:
+    <ul>
+        @for (item of member; track $index) {
+            @if ($first){
+                <li style="background-color: gray;color: white;">No. : Name - Age - Country</li>
+            }
+            @if($odd){
+                <li style="background-color: burlywood;">{{$index+1}}: {{item.name}} -- {{item.age}} -- {{item.country}}</li>
+            }
+            @else {
+                <li>{{$index+1}}: {{item.name}} -- {{item.age}} -- {{item.country}}</li>
+            }
+            @if($last){
+                <li style="background-color: gray;color: white;">[總共筆數: {{$count}}]</li>
+            }
+            <!-- <li>{{item.name}} -- {{item.age}} -- {{item.country}}</li> -->
+        }
+        @empty {
+            <li>沒有資料</li>
+        }
+    </ul>
+
+</div>

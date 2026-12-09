@@ -1,0 +1,9 @@
+<div style="display: flex;">
+<tagButton tag="Angular"></tagButton>
+<tagButton tag="C#"></tagButton>
+<tagButton tag="ASP.NET Core MVC" canDelete="true" (delete)="ondelete($event)"></tagButton>
+</div>
+
+<hr>
+<tagList [(List)]="tags" ></tagList>
+<tagList [(List)]="tags" [readOnly]="true" ></tagList>
