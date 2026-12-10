@@ -14,6 +14,9 @@
 6. [Service、DI 與 Web API](#6-service-di-與-web-api)
 7. [表單與驗證](#7-表單與驗證)
 8. [生命週期與內容投影](#8-生命週期與內容投影)
+   - [生命週期流程圖](#生命週期流程圖)
+   - [Zone.js 與 Zoneless 模式](#zonejs-與-zoneless-模式)
+   - [Signal 的更新週期](#signal-的更新週期)
 9. [Pipe 與 Directive](#9-pipe-與-directive)
 10. [常見問題與練習建議](#10-常見問題與練習建議)
 
@@ -78,6 +81,21 @@ Angular CLI 設定在根目錄的 [`angular.json`](../angular.json)，套件與�
 - `mod02b` 示範傳統 NgModule：在 `AppModule` 的 `declarations` 宣告元件，在 `imports` 匯入模組，再由 `main.ts` 啟動模組。
 
 Standalone app 通常透過 `app.config.ts` 的 `providers` 設定全域服務，並由 `main.ts` 呼叫 `bootstrapApplication(AppComponent, appConfig)`。閱讀舊專案時看到 `@NgModule` 不代表它是完全不同的框架，而是 Angular 的另一種組織方式。
+
+### Angular 版本差異：本教材使用 Angular 19.2
+
+Angular 的核心觀念大致延續，但建立專案時的預設值、範本語法及變更偵測選項會隨版本演進。以下列出和本 workspace 最相關的差異：
+
+| 版本 | 相關演進 | 對學習的影響 |
+|---|---|---|
+| Angular 14 | Standalone API 開始以預覽方式提供。 | 舊教學常以 NgModule 為主；可用 `mod02b` 對照。 |
+| Angular 16 | Signals 開始提供；仍有部分 Signal API 處於預覽階段。 | 開始看見 `signal()`、`computed()` 等響應式狀態寫法。 |
+| Angular 17 | `@if`、`@for`、`@switch` 新控制流程推出；Standalone 成為 CLI 建立新元件的預設方向。 | 本 workspace 的新式範本控制流程可直接在 Angular 範本使用。 |
+| Angular 18 | 新控制流程轉為穩定；提供實驗性的 zoneless 變更偵測。 | Zone.js 仍是一般 app 的常見預設；zoneless 尚屬實驗功能。 |
+| Angular 19 | 本 workspace 使用的版本線；Standalone 預設為 true，Signal-based API 持續演進。 | 沒有標註 `standalone` 的一般元件通常仍是 Standalone；NgModule 元件要明確 `standalone: false`。 |
+| Angular 20 | Zoneless 變更偵測成為穩定選項，多個 Signal API 也轉為穩定。 | 新版可評估 zoneless，但升級時要檢查應用及第三方套件相容性。 |
+
+這不是完整的版本更新清單。閱讀網路教學時，先確認其 Angular 主版本：舊範例可能使用 `*ngIf`/`*ngFor`、`@Input()`/`@Output()` 或 NgModule；本 workspace 則大量使用 `@if`/`@for`、`input()`/`output()` 和 Standalone。不同寫法不一定代表其中一種不能使用，而是 API 與預設值有版本背景。可參考官方 [Angular v18](https://blog.angular.dev/angular-v18-is-now-available-e79d5ac0affe)、[v19](https://blog.angular.dev/meet-angular-v19-7b29dfd05b84) 和 [v20](https://blog.angular.dev/announcing-angular-v20-b5c9c06cf301) 發布說明。
 
 ## 3. 建議學習順序與專案導覽
 
@@ -378,6 +396,74 @@ Angular 建立元件、更新輸入、檢查畫面和移除元件時，會觸發
 | `ngOnDestroy` | 元件即將銷毀時清理訂閱、計時器或事件監聽器。 |
 
 `mod06/lab04` 和 `life-cycle.component.ts` 示範輸入變更與 hook 呼叫順序。注意：目前範例最後的方法名稱是 `ngDoDestroy()`；Angular 正確的銷毀 hook 名稱是 **`ngOnDestroy()`**，前者不會被 Angular 當成生命週期 hook 自動呼叫。
+
+### 生命週期流程圖
+
+元件第一次建立時會先走「初始化」路徑；之後每次 Angular 執行變更偵測時走「更新」路徑；元件被移除時才走銷毀路徑。初始化期間第一個 `ngOnChanges`（若有輸入）會先於 `ngOnInit`。
+
+```mermaid
+flowchart TD
+    A[建立元件] --> B[constructor]
+    B --> C{輸入值有設定或改變?}
+    C -- 是 --> D[ngOnChanges]
+    C -- 否 --> E[ngOnInit]
+    D --> E
+    E --> F[ngDoCheck]
+    F --> G[ngAfterContentInit]
+    G --> H[ngAfterContentChecked]
+    H --> I[ngAfterViewInit]
+    I --> J[ngAfterViewChecked]
+    J --> K[Angular 將範本更新到 DOM]
+    K --> L{下一次變更偵測?}
+    L -- 是 --> M{輸入值改變?}
+    M -- 是 --> N[ngOnChanges]
+    M -- 否 --> O[ngDoCheck]
+    N --> O
+    O --> P[ngAfterContentChecked]
+    P --> Q[ngAfterViewChecked]
+    Q --> K
+    L -- 元件要移除 --> R[ngOnDestroy]
+```
+
+`ngDoCheck`、`ngAfterContentChecked` 和 `ngAfterViewChecked` 可能在多次變更偵測中反覆執行，不要在裡面做昂貴工作或反覆改動狀態。`ngAfterContentInit` 和 `ngAfterViewInit` 在元件的一次初始化階段各執行一次。需要在 DOM render 後執行操作時，較新的 Angular 版本也提供 `afterNextRender` / `afterEveryRender`；它們是 render callback，不是上述元件 hook。
+
+### Zone.js 與 Zoneless 模式
+
+本 workspace 的 `package.json` 有 `zone.js`，各 app 的 build 設定也載入 `zone.js`；`mod10/app.config.ts` 另外以 `provideZoneChangeDetection({ eventCoalescing: true })` 設定 Zone-based change detection。
+
+**Zone.js 模式（本 workspace 的模式）**：Zone.js 追蹤常見非同步工作，例如 DOM 事件、計時器和 Promise callback。工作完成後，Angular 得知可能有資料變更，便執行 change detection，檢查範本並更新 DOM。這就是為何一般事件處理器中修改普通欄位也能更新畫面。
+
+```text
+使用者事件 / Timer / Promise
+             ↓
+       Zone.js 得知工作完成
+             ↓
+   Angular 執行 change detection
+             ↓
+      範本檢查並更新 DOM
+```
+
+**Zoneless 模式**不依賴 Zone.js 來推測非同步工作何時完成。Angular 改由明確通知來安排更新，例如 Signal 更新、Angular 範本事件、`AsyncPipe` 或 `ChangeDetectorRef.markForCheck()`。所以在外部 callback 中只改普通欄位時，不能假設 Angular 一定會知道要更新；可改用 Signal，或使用 Angular 提供的通知方式。Angular v18 曾提供實驗性 zoneless API；v20 起 `provideZonelessChangeDetection()` 為穩定選項。升級或切換前應查看當前 Angular 版本文件與套件相容性，不能只刪除 `zone.js` 就當作完成遷移。
+
+### Signal 的更新週期
+
+Signal 更新不是元件生命週期 hook 的另一種名稱；它是狀態變更和通知 Angular 的機制：
+
+```mermaid
+flowchart LR
+    A[signal.set / update] --> B[Signal 相依關係失效]
+    B --> C[computed 標記為需重新計算]
+    B --> D[讀取 Signal 的範本被標記需更新]
+    C --> E[Angular 排程更新]
+    D --> E
+    E --> F[change detection / render]
+    F --> G[範本讀取最新值並更新 DOM]
+    B -. 相依 Signal 改變時執行 .-> H[effect 執行副作用]
+```
+
+以 `mod06/home` 為例，`price.set(...)` 或 `qty.update(...)` 會讓依賴它們的 `total = computed(...)` 失效，也會通知讀取 Signal 的範本更新。`computed` 是衍生狀態；`effect` 用於記錄、同步外部狀態等副作用，不應用來取代 `computed` 或一般範本綁定。Signal 不會讓 `ngOnInit` 重新執行；元件生命週期和資料的響應式更新是不同層次。
+
+更多細節可參考官方 [元件生命週期](https://angular.dev/guide/components/lifecycle)、[Signals](https://angular.dev/guide/signals) 和 [Zoneless](https://angular.dev/guide/zoneless) 文件。
 
 ### Content projection 和查詢
 
