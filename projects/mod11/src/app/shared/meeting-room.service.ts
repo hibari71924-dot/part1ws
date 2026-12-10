@@ -1,13 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { MeetingRoom } from './meeting-room';
+import { environment } from '../../environments/environment';
+
 
 @Injectable({
   providedIn: 'root'
 })
 export class MeetingRoomService {
   public formData = new MeetingRoom();
-  rootUrl = 'http://localhost:5151/MeetingRooms'
+  // rootUrl = 'http://localhost:5151/MeetingRooms'
+  rootUrl = environment.apiUrl
   public list = signal<MeetingRoom[]>([]);
   public recordCount = computed(() => this.list().length);
   public totalSize = computed(() => this.list().reduce((acc, mr) => acc + mr.size, 0));
@@ -31,13 +34,11 @@ export class MeetingRoomService {
   postMeetingRoom() {
     return this.http.post(this.rootUrl, this.formData);
   }
-
   putMeetingRoom() {
-    return this.http.put(this.rootUrl+ '/'+ this.formData.id, this.formData);
+    return this.http.put(this.rootUrl + `/${this.formData.id}`, this.formData);
   }
-
   deleteMeetingRoom(id: number) {
-    return this.http.delete(this.rootUrl + '/' + id);
+    return this.http.delete(this.rootUrl + `/${id}`);
   }
 
 }
