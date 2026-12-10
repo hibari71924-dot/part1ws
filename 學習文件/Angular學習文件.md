@@ -18,7 +18,8 @@
    - [Zone.js 與 Zoneless 模式](#zonejs-與-zoneless-模式)
    - [Signal 的更新週期](#signal-的更新週期)
 9. [Pipe 與 Directive](#9-pipe-與-directive)
-10. [常見問題與練習建議](#10-常見問題與練習建議)
+10. [mod11 會議室 CRUD 綜合實作](#10-mod11-會議室-crud-綜合實作)
+11. [常見問題與練習建議](#11-常見問題與練習建議)
 
 ## 1. 先把專案跑起來
 
@@ -38,6 +39,7 @@ npx ng serve mod06
 npx ng serve mod07
 npx ng serve mod08
 npx ng serve mod10
+npx ng serve mod11
 ```
 
 `mod02b` 也是可執行的專案。此 workspace 有多個 app，初學時建議明確寫出專案名稱，不要只執行不帶名稱的 `ng serve`。
@@ -46,6 +48,7 @@ npx ng serve mod10
 
 ```powershell
 npx ng build mod10
+npx ng build mod11
 ```
 
 執行測試：
@@ -77,7 +80,7 @@ Angular CLI 設定在根目錄的 [`angular.json`](../angular.json)，套件與�
 
 這裡同時保留兩種 Angular 組織方式：
 
-- `mod02a`、`mod02c`、`mod05`、`mod06`、`mod07`、`mod08`、`mod10` 主要採用 Standalone：元件直接在 `@Component({ imports: [...] })` 匯入它使用的元件、Pipe 或 Angular 功能。
+- `mod02a`、`mod02c`、`mod05`、`mod06`、`mod07`、`mod08`、`mod10`、`mod11` 主要採用 Standalone：元件直接在 `@Component({ imports: [...] })` 匯入它使用的元件、Pipe 或 Angular 功能。
 - `mod02b` 示範傳統 NgModule：在 `AppModule` 的 `declarations` 宣告元件，在 `imports` 匯入模組，再由 `main.ts` 啟動模組。
 
 Standalone app 通常透過 `app.config.ts` 的 `providers` 設定全域服務，並由 `main.ts` 呼叫 `bootstrapApplication(AppComponent, appConfig)`。閱讀舊專案時看到 `@NgModule` 不代表它是完全不同的框架，而是 Angular 的另一種組織方式。
@@ -109,6 +112,7 @@ Angular 的核心觀念大致延續，但建立專案時的預設值、範本語
 | 6 | `mod07` | 子元件輸入、輸出，以及使用 `input`、`output`、`model` 的雙向資料傳遞。 |
 | 7 | `mod08` | Template-driven form、欄位驗證與自訂驗證 Directive。 |
 | 8 | `mod10` | Service、DI、Observable、HttpClient GET/POST。 |
+| 9 | `mod11` | 綜合練習：會議室資料 CRUD、表單、共享 Service、Signal 統計與通知。 |
 
 這些是分開執行的教學 app，並非一個 app 依序載入所有單元。要切換教學內容，請在 `ng serve` 命令中換專案名稱。
 
@@ -324,7 +328,7 @@ this.connToAPI.GetWeatherForecast().subscribe({
 
 ### 本 workspace 的 API 前置條件
 
-目前 Service 的根網址是 `http://localhost:5151/wf`。這表示執行 `mod10` 以外，還要先啟動與此 URL 相符的 Web API 伺服器；該伺服器不在目前 Angular workspace 內。若伺服器沒啟動、路徑/連接埠不同或瀏覽器遇到 CORS 限制，API 呼叫會失敗。
+`mod10` 的 Service 根網址是 `http://localhost:5151/wf`；`mod11` 的根網址是 `http://localhost:5151/MeetingRooms`。執行這兩個範例的 API 功能前，需先啟動提供相應路徑的 Web API 伺服器；伺服器不在目前 Angular workspace 內。若伺服器沒啟動、路徑/連接埠不同或瀏覽器遇到 CORS 限制，API 呼叫會失敗。
 
 `WeatherForecast` 型別目前包含 `date: string`、`temperatureC: number`、`temperatureF: number` 和 `summary: string`。前端介面要和實際 API 的 JSON 欄位、型別及大小寫相符。
 
@@ -500,7 +504,31 @@ Pipe 實作 `PipeTransform`，在範本用 `| pipeName`：
 
 Directive 適合把可重用的元素行為或驗證邏輯封裝起來。簡單的條件顯示和互動通常先用範本語法，避免不必要地直接操作 DOM。
 
-## 10. 常見問題與練習建議
+## 10. mod11 會議室 CRUD 綜合實作
+
+`mod11` 是本 workspace 的綜合練習，將 Service、DI、HttpClient、範本驅動表單和 Signal 組合成「會議室基本資料設定」頁面。首頁同時放置清單和編輯表單，資料透過共用的 `MeetingRoomService` 傳遞。
+
+| 檔案 | 負責內容 |
+|---|---|
+| [`meeting-room.ts`](../projects/mod11/src/app/shared/meeting-room.ts) | 定義會議室資料：`id`、`name`、`size`，以及可選的 `projector`、`tv`。 |
+| [`meeting-room.service.ts`](../projects/mod11/src/app/shared/meeting-room.service.ts) | 集中保存表單資料和清單，呼叫 CRUD API，並計算清單統計。 |
+| [`meeting-room-list.component.ts`](../projects/mod11/src/app/meeting-room-list/meeting-room-list.component.ts) | 載入清單、選取項目、開始新增與刪除。 |
+| [`meeting-room-list.component.html`](../projects/mod11/src/app/meeting-room-list/meeting-room-list.component.html) | 使用 `@for` 顯示清單、統計筆數和總座位數。 |
+| [`meeting-room-detail.component.ts`](../projects/mod11/src/app/meeting-room-detail/meeting-room-detail.component.ts) | 處理表單初始化、送出新增/更新，以及成功後重新載入清單。 |
+| [`meeting-room-detail.component.html`](../projects/mod11/src/app/meeting-room-detail/meeting-room-detail.component.html) | 以 `FormsModule`、`ngModel`、`required` 和表單狀態建立編輯表單。 |
+
+### CRUD 資料流
+
+1. 清單元件建立時呼叫 `getList()`，以 `GET /MeetingRooms` 載入資料。
+2. 點選清單資料時呼叫 `getByID(id)`，以 `GET /MeetingRooms/{id}` 取得資料並填入共用的 `formData`。
+3. 新增按鈕建立空白 `MeetingRoom`，其 `id` 為 `0`；送出時依 `id` 判斷呼叫 `POST /MeetingRooms` 或 `PUT /MeetingRooms/{id}`。
+4. 刪除資料前先詢問使用者，再呼叫 `DELETE /MeetingRooms/{id}`；成功後顯示通知並重新載入清單。
+
+Service 的 `list` 是 `signal<MeetingRoom[]>([])`，`recordCount` 和 `totalSize` 則是 `computed()`，分別衍生資料筆數和總座位數。清單載入成功時呼叫 `list.set(resp)`，畫面和統計就會依 Signal 的相依關係更新。
+
+`mod11/app.config.ts` 除了 `provideHttpClient()`，也設定 `provideToastr()` 和 `provideAnimations()`；新增的 `ngx-toastr` 用於成功通知。路由只有首頁和關於頁，表單與清單是首頁中的子元件，不是各自的路由頁面。
+
+## 11. 常見問題與練習建議
 
 ### 常見問題
 
@@ -519,6 +547,7 @@ Directive 適合把可重用的元素行為或驗證邏輯封裝起來。簡單�
 3. 在 `mod08` 的課程表單增加一個必填欄位，並自行設計錯誤提示。
 4. 在 `mod10/part2` 加上載入中的狀態和更清楚的錯誤訊息。
 5. 為 API 呼叫的資料建立 interface，並確認欄位與伺服器回傳 JSON 一致。
+6. 在 `mod11` 加上搜尋或篩選會議室的功能，並觀察清單更新後 `computed` 統計如何同步。
 
 ## 專案檔案導覽
 
@@ -531,3 +560,4 @@ Directive 適合把可重用的元素行為或驗證邏輯封裝起來。簡單�
 - 元件互動：[`mod07`](../projects/mod07/src/app)
 - 範本驅動表單：[`mod08`](../projects/mod08/src/app)
 - DI、Service 與 HttpClient：[`mod10`](../projects/mod10/src/app)
+- 會議室 CRUD、Signal 統計與 Toastr 通知：[`mod11`](../projects/mod11/src/app)
